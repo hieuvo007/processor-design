@@ -20,10 +20,10 @@ module control_unit_lab04 (
                T2 = 2'd2,
                T3 = 2'd3;
 
-    localparam MV  = 3'd0,
-               MVI = 3'd1,
-               ADD = 3'd2,
-               SUB = 3'd3;
+    localparam MV  = 3'b000,
+               MVI = 3'b001,
+               ADD = 3'b010,
+               SUB = 3'b011;
 
     logic [1:0] state, next_state;
     logic [2:0] opcode;
@@ -41,19 +41,19 @@ module control_unit_lab04 (
             state <= next_state;
     end
 
-    // Control signals and next-state logic
+    // Next-state logic and control signals
     always_comb begin
 
-        IRin   = 1'b0;
-        DINout = 1'b0;
-        Ain    = 1'b0;
-        Gin    = 1'b0;
-        AddSub = 1'b0;
-        Gout   = 1'b0;
-        Done   = 1'b0;
+        IRin    = 1'b0;
+        DINout  = 1'b0;
+        Ain     = 1'b0;
+        Gin     = 1'b0;
+        AddSub  = 1'b0;
+        Gout    = 1'b0;
+        Done    = 1'b0;
 
-        Rin    = 8'b0;
-        Rout   = 8'b0;
+        Rin     = 8'b0;
+        Rout    = 8'b0;
 
         next_state = T0;
 
@@ -88,9 +88,7 @@ module control_unit_lab04 (
                         next_state = T2;
                     end
 
-                    default: begin
-                        Done = 1'b1;
-                    end
+                    default: Done = 1'b1;
 
                 endcase
             end
@@ -109,9 +107,7 @@ module control_unit_lab04 (
                 Done = 1'b1;
             end
 
-            default: begin
-                next_state = T0;
-            end
+            default: next_state = T0;
 
         endcase
     end
