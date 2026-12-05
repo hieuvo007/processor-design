@@ -1,27 +1,84 @@
-module processor_lab05(
-    input wire [8:0] DIN, input wire Resetn,Clock,Run,
-    output wire Done,W, output wire [8:0] BusWires,ADDR,DOUT
+module processor_lab05 (
+    input  logic [8:0] DIN,
+    input  logic       Resetn,
+    input  logic       Clock,
+    input  logic       Run,
+
+    output logic       Done,
+    output logic       W,
+    output logic [8:0] BusWires,
+    output logic [8:0] ADDR,
+    output logic [8:0] DOUT
 );
-    wire [8:0] IR;
-    wire G_zero,IR_in,DIN_out,A_in,G_in,AddSub,ADDR_in,DOUT_in,W_D,incr_PC;
-    wire [7:0] R_in,R_out;
-    wire G_out;
-    control_unit_lab05 cu(
-        .Clock(Clock), .Resetn(Resetn), .Run(Run),
-        .IR(IR), .G_zero(G_zero), .IR_in(IR_in),
-        .DIN_out(DIN_out), .A_in(A_in), .G_in(G_in),
-        .AddSub(AddSub), .ADDR_in(ADDR_in), .DOUT_in(DOUT_in),
-        .W_D(W_D), .incr_PC(incr_PC), .Done(Done),
-        .G_out(G_out), .R_in(R_in), .R_out(R_out)
+
+    logic [8:0] IR;
+    logic [7:0] Rin, Rout;
+
+    logic IRin;
+    logic DINout;
+    logic Ain;
+    logic Gin;
+    logic Gout;
+    logic AddSub;
+
+    logic incr_PC;
+    logic ADDR_in;
+    logic DOUT_in;
+    logic W_D;
+    logic G_zero;
+
+    // Control Unit
+    control_unit_lab05 cu (
+        .Clock    (Clock),
+        .Resetn   (Resetn),
+        .Run      (Run),
+
+        .IR       (IR),
+        .G_zero   (G_zero),
+
+        .IRin     (IRin),
+        .Rin      (Rin),
+        .Rout     (Rout),
+        .DINout   (DINout),
+        .Ain      (Ain),
+        .Gin      (Gin),
+        .Gout     (Gout),
+        .AddSub   (AddSub),
+
+        .incr_PC  (incr_PC),
+        .ADDR_in  (ADDR_in),
+        .DOUT_in  (DOUT_in),
+        .W_D      (W_D),
+
+        .Done     (Done)
     );
-    // Match the external module name and ports to the team datapath.
-    datapath dp(
-        .Clock(Clock), .Resetn(Resetn), .DIN(DIN),
-        .IR_in(IR_in), .DIN_out(DIN_out), .A_in(A_in),
-        .G_in(G_in), .AddSub(AddSub), .ADDR_in(ADDR_in),
-        .DOUT_in(DOUT_in), .W_D(W_D), .incr_PC(incr_PC),
-        .G_out(G_out), .R_in(R_in), .R_out(R_out),
-        .IR(IR), .BusWires(BusWires), .ADDR(ADDR),
-        .DOUT(DOUT), .G_zero(G_zero), .W(W)
+
+    // Shared Datapath
+    datapath dp (
+        .Clock    (Clock),
+        .Resetn   (Resetn),
+        .DIN      (DIN),
+
+        .IRin     (IRin),
+        .Rin      (Rin),
+        .Rout     (Rout),
+        .DINout   (DINout),
+        .Ain      (Ain),
+        .Gin      (Gin),
+        .Gout     (Gout),
+        .AddSub   (AddSub),
+
+        .incr_PC  (incr_PC),
+        .ADDR_in  (ADDR_in),
+        .DOUT_in  (DOUT_in),
+        .W_D      (W_D),
+
+        .IR       (IR),
+        .BusWires (BusWires),
+        .ADDR     (ADDR),
+        .DOUT     (DOUT),
+        .W        (W),
+        .G_zero   (G_zero)
     );
+
 endmodule
