@@ -13,15 +13,14 @@ module processor_lab06 (
 
     logic [8:0] IR;
     logic [7:0] Rin, Rout;
+    logic [7:0] Rin_dp;
 
-    // Integer control signals
     logic IRin;
     logic DINout;
     logic Ain;
     logic Gin;
     logic Gout;
     logic AddSub;
-
     logic incr_PC;
     logic ADDR_in;
     logic DOUT_in;
@@ -29,10 +28,15 @@ module processor_lab06 (
     logic G_zero;
 
     // Floating-point control signals
+    // Reserved for future FPU integration
     logic AF_in;
     logic GF_in;
     logic GoutF;
     logic AddSubF;
+
+    // Prevent invalid register writes during ADDF
+    // until the floating-point datapath is available
+    assign Rin_dp = GoutF ? 8'b0 : Rin;
 
     // Control Unit
     control_unit_lab06 cu (
@@ -65,31 +69,25 @@ module processor_lab06 (
         .Done     (Done)
     );
 
-    // Datapath with floating-point extension
-    datapath_fpu dp (
+    // Shared team datapath
+    datapath dp (
         .Clock    (Clock),
         .Resetn   (Resetn),
         .DIN      (DIN),
 
-        .IR_in    (IRin),
-        .R_in     (Rin),
-        .R_out    (Rout),
-        .DIN_out  (DINout),
-        .A_in     (Ain),
-        .G_in     (Gin),
+        .IRin     (IRin),
+        .Rin      (Rin_dp),
+        .Rout     (Rout),
+        .DINout   (DINout),
+        .Ain      (Ain),
+        .Gin      (Gin),
+        .Gout     (Gout),
         .AddSub   (AddSub),
 
         .incr_PC  (incr_PC),
         .ADDR_in  (ADDR_in),
         .DOUT_in  (DOUT_in),
         .W_D      (W_D),
-
-        .AF_in    (AF_in),
-        .GF_in    (GF_in),
-        .AddSubF  (AddSubF),
-
-        // Preserve original two-bit result selection
-        .G_out    ({Gout, GoutF}),
 
         .IR       (IR),
         .BusWires (BusWires),
