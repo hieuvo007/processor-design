@@ -20,3 +20,6 @@ do run_sys.do
 do shots.do
 ```
 Sau đó có thể gõ `shot1`, `shot2`, `shot3`, `shot4` để phóng to từng phân đoạn dạng sóng tiêu biểu.
+
+## 4. Triển khai trên Kit FPGA DE10-Standard
+- Thư mục `../de10_board/` chứa project Quartus Prime 18.1 độc lập (`DE10_Standard_Lab5.qpf`) và file bitstream `output_files/DE10_Standard_Lab5.sof` nạp trực tiếp cho kit Terasic DE10-Standard (`5CSXFC6D6F31C6`).
