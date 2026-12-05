@@ -13,7 +13,12 @@ module detector_onehot #(parameter MODIFIED=0)(input wire clk, reset_n, w,
     assign next_y[7] = w & y[6];
     assign next_y[8] = w & (y[7] | y[8]);
     for (genvar i=0; i<9; i++) begin : bit_ff
-        detector_ff #(.RESET_BIT(i==0 && MODIFIED==0)) ff(clk,reset_n,next_y[i],y[i]);
+        detector_ff #(.RESET_BIT(i==0 && MODIFIED==0)) ff (
+            .clk     (clk),
+            .reset_n (reset_n),
+            .d       (next_y[i]),
+            .q       (y[i])
+        );
     end
     assign z = y[4] | y[8];
 endmodule
