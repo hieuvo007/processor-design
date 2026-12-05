@@ -9,9 +9,7 @@ module processor_lab04 (
 );
 
     logic [8:0] IR;
-
-    logic [7:0] Rin;
-    logic [7:0] Rout;
+    logic [7:0] Rin, Rout;
 
     logic IRin;
     logic DINout;
@@ -22,21 +20,20 @@ module processor_lab04 (
 
     // Control Unit
     control_unit_lab04 cu (
-        .Clock    (Clock),
-        .Resetn   (Resetn),
-        .Run      (Run),
+        .Clock   (Clock),
+        .Resetn  (Resetn),
+        .Run     (Run),
+        .IR      (IR),
 
-        .IR       (IR),
-
-        .IRin     (IRin),
-        .Rin      (Rin),
-        .Rout     (Rout),
-        .DINout   (DINout),
-        .Ain      (Ain),
-        .Gin      (Gin),
-        .AddSub   (AddSub),
-        .Gout     (Gout),
-        .Done     (Done)
+        .IRin    (IRin),
+        .Rin     (Rin),
+        .Rout    (Rout),
+        .DINout  (DINout),
+        .Ain     (Ain),
+        .Gin     (Gin),
+        .Gout    (Gout),
+        .AddSub  (AddSub),
+        .Done    (Done)
     );
 
     // Shared Datapath
@@ -54,6 +51,7 @@ module processor_lab04 (
         .Gout     (Gout),
         .AddSub   (AddSub),
 
+        // Unused control signals in Lab 4
         .incr_PC  (1'b0),
         .ADDR_in  (1'b0),
         .DOUT_in  (1'b0),
@@ -62,6 +60,7 @@ module processor_lab04 (
         .IR       (IR),
         .BusWires (BusWires),
 
+        // Unused outputs in Lab 4
         .ADDR     (),
         .DOUT     (),
         .W        (),
