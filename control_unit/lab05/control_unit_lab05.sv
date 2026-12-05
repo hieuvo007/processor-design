@@ -1,52 +1,205 @@
-module control_unit_lab05(
-    input wire Clock,Resetn,Run, input wire [8:0] IR, input wire G_zero,
-    output reg IR_in,DIN_out,A_in,G_in,AddSub,ADDR_in,DOUT_in,W_D,incr_PC,Done,
-    output reg G_out, output reg [7:0] R_in,R_out
+module control_unit_lab05 (
+    input  logic       Clock,
+    input  logic       Resetn,
+    input  logic       Run,
+    input  logic [8:0] IR,
+    input  logic       G_zero,
+
+    output logic       IRin,
+    output logic [7:0] Rin,
+    output logic [7:0] Rout,
+    output logic       DINout,
+    output logic       Ain,
+    output logic       Gin,
+    output logic       Gout,
+    output logic       AddSub,
+    output logic       incr_PC,
+    output logic       ADDR_in,
+    output logic       DOUT_in,
+    output logic       W_D,
+    output logic       Done
 );
-    localparam FETCH_ADDR=0, FETCH_WAIT=1, FETCH_IR=2, EXEC=3, ALU_CALC=4,
-               ALU_WRITE=5, READ_WAIT=6, READ_WRITE=7, STORE_DATA=8, STORE_COMMIT=9;
-    localparam MV=0,MVI=1,ADD=2,SUB=3,LD=4,ST=5,MVNZ=6,RESERVED=7;
-    reg [3:0] state,next_state;
-    wire [2:0] opcode=IR[8:6];
-    wire [7:0] rx=8'b1<<IR[5:3], ry=8'b1<<IR[2:0];
-    always @(posedge Clock or negedge Resetn)
-        if (!Resetn) state<=FETCH_ADDR; else state<=next_state;
-    always @* begin
-        R_in=0; R_out=0; G_out=0;
-        {IR_in,DIN_out,A_in,G_in,AddSub,ADDR_in,DOUT_in,W_D,incr_PC,Done}=0;
-        next_state=FETCH_ADDR;
-        case(state)
-            FETCH_ADDR: if (Run) begin
-                R_out=8'h80; ADDR_in=1; next_state=FETCH_WAIT;
+
+    // FSM states
+    localparam FETCH_ADDR   = 4'd0,
+               FETCH_WAIT   = 4'd1,
+               FETCH_IR     = 4'd2,
+               EXEC         = 4'd3,
+               ALU_CALC     = 4'd4,
+               ALU_WRITE    = 4'd5,
+               READ_WAIT    = 4'd6,
+               READ_WRITE   = 4'd7,
+               STORE_DATA   = 4'd8,
+               STORE_COMMIT = 4'd9;
+
+    // Instruction opcodes
+    localparam MV       = 3'b000,
+               MVI      = 3'b001,
+               ADD      = 3'b010,
+               SUB      = 3'b011,
+               LD       = 3'b100,
+               ST       = 3'b101,
+               MVNZ     = 3'b110,
+               RESERVED = 3'b111;
+
+    logic [3:0] state, next_state;
+    logic [2:0] opcode;
+    logic [7:0] rx, ry;
+
+    assign opcode = IR[8:6];
+
+    assign rx = 8'b00000001 << IR[5:3];
+    assign ry = 8'b00000001 << IR[2:0];
+
+    // State register
+    always_ff @(posedge Clock or negedge Resetn) begin
+        if (!Resetn)
+            state <= FETCH_ADDR;
+        else
+            state <= next_state;
+    end
+
+    // Next-state logic and control signals
+    always_comb begin
+
+        IRin    = 1'b0;
+        Rin     = 8'b0;
+        Rout    = 8'b0;
+        DINout  = 1'b0;
+        Ain     = 1'b0;
+        Gin     = 1'b0;
+        Gout    = 1'b0;
+        AddSub  = 1'b0;
+        incr_PC = 1'b0;
+        ADDR_in = 1'b0;
+        DOUT_in = 1'b0;
+        W_D     = 1'b0;
+        Done    = 1'b0;
+
+        next_state = FETCH_ADDR;
+
+        case (state)
+
+            // ADDR <- PC
+            FETCH_ADDR: begin
+                if (Run) begin
+                    Rout    = 8'b10000000;
+                    ADDR_in = 1'b1;
+
+                    next_state = FETCH_WAIT;
+                end
             end
-            FETCH_WAIT: begin incr_PC=1; next_state=FETCH_IR; end
-            FETCH_IR: begin IR_in=1; next_state=EXEC; end
-            EXEC: case(opcode)
-                MV,MVNZ: begin
-                    if (opcode==MV || !G_zero) begin R_out=ry; R_in=rx; end
-                    Done=1;
-                end
-                MVI: begin R_out=8'h80; ADDR_in=1; next_state=READ_WAIT; end
-                ADD,SUB: begin R_out=rx; A_in=1; next_state=ALU_CALC; end
-                LD,ST: begin
-                    R_out=ry; ADDR_in=1;
-                    next_state=(opcode==LD) ? READ_WAIT : STORE_DATA;
-                end
-                RESERVED: Done=1;
-            endcase
+
+            // Wait for synchronous memory read
+            FETCH_WAIT: begin
+                incr_PC = 1'b1;
+
+                next_state = FETCH_IR;
+            end
+
+            // IR <- DIN
+            FETCH_IR: begin
+                IRin = 1'b1;
+
+                next_state = EXEC;
+            end
+
+            // Decode and execute instruction
+            EXEC: begin
+
+                case (opcode)
+
+                    MV, MVNZ: begin
+                        if ((opcode == MV) || !G_zero) begin
+                            Rout = ry;
+                            Rin  = rx;
+                        end
+
+                        Done = 1'b1;
+                    end
+
+                    MVI: begin
+                        Rout    = 8'b10000000;
+                        ADDR_in = 1'b1;
+
+                        next_state = READ_WAIT;
+                    end
+
+                    ADD, SUB: begin
+                        Rout = rx;
+                        Ain  = 1'b1;
+
+                        next_state = ALU_CALC;
+                    end
+
+                    LD, ST: begin
+                        Rout    = ry;
+                        ADDR_in = 1'b1;
+
+                        if (opcode == LD)
+                            next_state = READ_WAIT;
+                        else
+                            next_state = STORE_DATA;
+                    end
+
+                    RESERVED: begin
+                        Done = 1'b1;
+                    end
+
+                    default: next_state = FETCH_ADDR;
+
+                endcase
+            end
+
+            // G <- A +/- Ry
             ALU_CALC: begin
-                R_out=ry;
-                AddSub=(opcode==SUB); G_in=1;
-                next_state=ALU_WRITE;
+                Rout   = ry;
+                AddSub = (opcode == SUB);
+                Gin    = 1'b1;
+
+                next_state = ALU_WRITE;
             end
+
+            // Rx <- G
             ALU_WRITE: begin
-                G_out=1; R_in=rx; Done=1;
+                Gout = 1'b1;
+                Rin  = rx;
+                Done = 1'b1;
             end
-            READ_WAIT: begin incr_PC=(opcode==MVI); next_state=READ_WRITE; end
-            READ_WRITE: begin DIN_out=1; R_in=rx; Done=1; end
-            STORE_DATA: begin R_out=rx; DOUT_in=1; W_D=1; next_state=STORE_COMMIT; end
-            STORE_COMMIT: Done=1; // RAM samples registered W, ADDR and DOUT on this edge.
-            default: next_state=FETCH_ADDR;
+
+            // Wait for synchronous memory read
+            READ_WAIT: begin
+
+                if (opcode == MVI)
+                    incr_PC = 1'b1;
+
+                next_state = READ_WRITE;
+            end
+
+            // Rx <- DIN
+            READ_WRITE: begin
+                DINout = 1'b1;
+                Rin    = rx;
+                Done   = 1'b1;
+            end
+
+            // DOUT <- Rx, W <- 1
+            STORE_DATA: begin
+                Rout    = rx;
+                DOUT_in = 1'b1;
+                W_D     = 1'b1;
+
+                next_state = STORE_COMMIT;
+            end
+
+            // Memory samples registered W, ADDR and DOUT
+            STORE_COMMIT: begin
+                Done = 1'b1;
+            end
+
+            default: next_state = FETCH_ADDR;
+
         endcase
     end
+
 endmodule
